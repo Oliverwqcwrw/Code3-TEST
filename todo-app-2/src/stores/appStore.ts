@@ -20,7 +20,7 @@ interface AppStore {
   attemptAcquireTabLock: () => Promise<boolean>;
 }
 
-export const useAppStore = create<AppStore>()((set, get) => ({
+export const useAppStore = create<AppStore>()((set) => ({
   // Initial state
   selectedDate: getTodayISO(),
   isReadOnlyMode: false,
@@ -38,7 +38,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   initializeApp: async () => {
     try {
       // Check storage integrity
-      const storageValid = validateStorage();
+      const storageResult = validateStorage();
+      const storageValid = storageResult.isValid || storageResult.data === null;
       if (!storageValid) {
         set({
           isReadOnlyMode: true,

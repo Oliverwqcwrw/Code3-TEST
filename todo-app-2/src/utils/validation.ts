@@ -85,7 +85,7 @@ export function validateTaskDescription(description: string): string | null {
  */
 export function createInitialAppData(): AppData {
   const now = new Date().toISOString();
-  const today = now.split('T')[0];
+  const today = now.split('T')[0] ?? '';
 
   return {
     metadata: {

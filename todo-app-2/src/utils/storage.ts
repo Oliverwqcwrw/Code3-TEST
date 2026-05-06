@@ -11,39 +11,42 @@ const BACKUP_KEY = 'todo-app-data-backup';
  * Atomically write data to localStorage with backup
  * @throws {DOMException} If quota exceeded
  */
-export async function atomicWrite(data: AppData): Promise<void> {
+export async function atomicWrite(keyOrData: string | AppData, data?: AppData): Promise<boolean> {
+  const key = typeof keyOrData === 'string' ? keyOrData : STORAGE_KEY;
+  const actualData = typeof keyOrData === 'string' ? data! : keyOrData;
   try {
-    const serialized = JSON.stringify(data);
+    const serialized = JSON.stringify(actualData);
 
     // Validate before writing
-    const validationResult = AppDataSchema.safeParse(data);
+    const validationResult = AppDataSchema.safeParse(actualData);
     if (!validationResult.success) {
-      throw new Error('Invalid data structure');
+      return false;
     }
 
     // Step 1: Save backup of current data
-    const currentData = localStorage.getItem(STORAGE_KEY);
+    const currentData = localStorage.getItem(key);
     if (currentData) {
       localStorage.setItem(BACKUP_KEY, currentData);
     }
 
     // Step 2: Write new data
-    localStorage.setItem(STORAGE_KEY, serialized);
+    localStorage.setItem(key, serialized);
 
     // Step 3: Verify write succeeded
-    const written = localStorage.getItem(STORAGE_KEY);
+    const written = localStorage.getItem(key);
     if (written !== serialized) {
       throw new Error('Write verification failed');
     }
+
+    return true;
   } catch (error) {
     // Rollback to backup if write failed
     const backup = localStorage.getItem(BACKUP_KEY);
     if (backup) {
-      localStorage.setItem(STORAGE_KEY, backup);
+      localStorage.setItem(key, backup);
     }
 
-    // Re-throw to let caller handle
-    throw error;
+    return false;
   }
 }
 
@@ -76,19 +79,33 @@ export function readStorage(): AppData | null {
 /**
  * Validate storage integrity without reading full data
  */
-export function validateStorage(): boolean {
+export function validateStorage(key: string = STORAGE_KEY): {
+  isValid: boolean;
+  data: AppData | null;
+  error: string | null;
+} {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) {
-      return true; // Empty is valid
+      return { isValid: false, data: null, error: null };
     }
 
-    const parsed = JSON.parse(raw);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return { isValid: false, data: null, error: 'Invalid JSON' };
+    }
+
     const validationResult = AppDataSchema.safeParse(parsed);
 
-    return validationResult.success;
-  } catch {
-    return false;
+    if (!validationResult.success) {
+      return { isValid: false, data: null, error: validationResult.error.message };
+    }
+
+    return { isValid: true, data: validationResult.data, error: null };
+  } catch (e) {
+    return { isValid: false, data: null, error: String(e) };
   }
 }
 
@@ -99,25 +116,32 @@ export function getStorageUsage(): {
   used: number;
   quota: number;
   percentage: number;
+  available: number;
+  percentUsed: number;
 } {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     const used = raw ? new Blob([raw]).size : 0;
 
     // Estimate quota (most browsers: 5-10 MB)
-    // Try to detect actual quota if available
     const quota = 10 * 1024 * 1024; // 10 MB default
+    const available = quota - used;
+    const percentUsed = Math.round((used / quota) * 100);
 
     return {
       used,
       quota,
-      percentage: Math.round((used / quota) * 100),
+      percentage: percentUsed,
+      available,
+      percentUsed,
     };
   } catch {
     return {
       used: 0,
       quota: 0,
       percentage: 0,
+      available: 0,
+      percentUsed: 0,
     };
   }
 }

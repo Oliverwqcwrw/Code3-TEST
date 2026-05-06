@@ -1,4 +1,4 @@
-import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { Component, ErrorInfo, ReactNode } from 'react';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 
 interface Props {
@@ -31,7 +31,7 @@ class ErrorBoundary extends Component<Props, State> {
     return { hasError: true, error };
   }
 
-  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+  override componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     // Log error details for debugging
     console.error('ErrorBoundary caught an error:', error, errorInfo);
 
@@ -54,7 +54,7 @@ class ErrorBoundary extends Component<Props, State> {
     window.location.reload();
   };
 
-  render() {
+  override render() {
     if (this.state.hasError) {
       // Custom fallback UI
       if (this.props.fallback) {
@@ -83,7 +83,7 @@ class ErrorBoundary extends Component<Props, State> {
                   </p>
 
                   {/* Error details (only in development) */}
-                  {process.env.NODE_ENV === 'development' && this.state.error && (
+                  {(import.meta as unknown as { env: { DEV: boolean } }).env.DEV && this.state.error && (
                     <details className="mb-4 p-3 bg-gray-50 rounded text-xs">
                       <summary className="cursor-pointer font-medium text-gray-700 mb-2">
                         Error details (development only)

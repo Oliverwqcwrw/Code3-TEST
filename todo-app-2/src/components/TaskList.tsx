@@ -100,6 +100,7 @@ function VirtualTaskSection({
           >
             {items.map((virtualRow) => {
               const task = tasks[virtualRow.index];
+              if (!task) return null;
               return (
                 <li
                   key={task.id}
