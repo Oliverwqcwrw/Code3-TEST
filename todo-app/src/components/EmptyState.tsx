@@ -5,7 +5,7 @@ interface EmptyStateProps {
   isToday: boolean;
 }
 
-export default function EmptyState({ date, isToday }: EmptyStateProps) {
+export default function EmptyState({ isToday }: EmptyStateProps) {
   return (
     <div className="text-center py-12">
       <ClipboardDocumentListIcon

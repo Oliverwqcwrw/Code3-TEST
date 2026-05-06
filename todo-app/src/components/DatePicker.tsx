@@ -8,7 +8,6 @@ import {
   isToday as checkIsToday,
   isFuture,
   getDatesInMonth,
-  getDayName,
   getMonthName,
   parseISO,
 } from '../utils/dateUtils';
@@ -25,7 +24,6 @@ export default function DatePicker({
   selectedDate,
   onDateChange,
   taskCounts = {},
-  locale = 'en-US',
 }: DatePickerProps) {
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(selectedDate);
@@ -71,7 +69,7 @@ export default function DatePicker({
 
   // Generate calendar dates
   const monthDates = getDatesInMonth(calendarMonth);
-  const firstDate = parseISO(monthDates[0]);
+  const firstDate = parseISO(monthDates[0] ?? calendarMonth);
   const startDay = firstDate.getDay(); // 0 = Sunday
 
   // Pad with empty cells for alignment
